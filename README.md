@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useRef, useState } from 'react';
+import React, { useCallback, useRef, useState } from 'react';
 import type { LucideIcon } from 'lucide-react';
 import {
   Bath,
@@ -98,7 +98,7 @@ const inputClass =
   'w-full rounded-lg border border-neutral-300 bg-white px-3 py-2 text-sm text-neutral-900 placeholder:text-neutral-400 focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500';
 
 // ---------------------------------------------------------------------------
-// Mock generation logic (replace with a real API call later)
+// Helpers and mock generation logic
 // ---------------------------------------------------------------------------
 
 function joinWithAnd(items: string[]): string {
@@ -113,14 +113,17 @@ function capitalize(text: string): string {
   return text.charAt(0).toUpperCase() + text.slice(1);
 }
 
+function formatPrice(raw: string): string {
+  const numeric = Number(raw.replace(/[^0-9.]/g, '')) || 0;
+  return numeric > 0 ? `$${numeric.toLocaleString()}` : '$749,000';
+}
+
 function generateMockAssets(data: PropertyFormData): GeneratedAssets {
   const address = data.address.trim() || '123 Maple Street, Springfield';
   const beds = data.beds || '4';
   const baths = data.baths || '3';
   const sqft = data.sqft ? Number(data.sqft).toLocaleString() : '2,400';
-  const price = data.price
-    ? `$${Number(data.price.replace(/[^0-9.]/g, '') || 0).toLocaleString()}`
-    : '$749,000';
+  const price = data.price ? formatPrice(data.price) : '$749,000';
   const highlights =
     data.highlights.length > 0 ? data.highlights : ['updated kitchen', 'natural light', 'spacious backyard'];
   const highlightsText = joinWithAnd(highlights);
@@ -158,22 +161,53 @@ function generateMockAssets(data: PropertyFormData): GeneratedAssets {
 
   const t = toneCopy[data.tone];
 
-  const mlsDescription = `${t.opener} This ${data.propertyType.toLowerCase()} features ${beds} bedrooms and ${baths} bathrooms across ${sqft} square feet of thoughtfully designed living space. Highlights include ${highlightsText}, offering an ${t.adjective} living experience for its next owner. Offered at ${price}, this is an opportunity you won't want to miss. ${t.closer}`;
+  const mlsDescription = `${t.opener} This ${data.propertyType.toLowerCase()} features ${beds} bedrooms and ${baths} bathrooms across ${sqft} square feet of thoughtfully designed living space. Highlights include ${highlightsText}. The ${t.adjective} finishes and attention to detail are evident throughout, offering modern conveniences alongside timeless appeal. Located in a desirable neighborhood with convenient access to local amenities, this home is ready to welcome its next owner. Offered at ${price}. ${t.closer}`;
 
   const socialPost = `${t.emoji} JUST LISTED ${t.emoji}\n${address}\n\n${beds} Beds | ${baths} Baths | ${sqft} sqft\nOffered at ${price}\n\nThis ${data.propertyType.toLowerCase()} stands out with ${firstHighlight}${
     highlights.length > 1 ? `, ${highlights.slice(1).join(', ')}` : ''
   } and so much more. ${t.closer}\n\nDM or comment "INFO" for details and to schedule your private tour!\n\n${t.hashtags.join(' ')}`;
 
-  const emailBody = `Hi there,\n\nI wanted to personally reach out about a new listing that just hit the market at ${address}.\n\n${t.opener}\n\nQuick highlights:\n- ${beds} Bedrooms / ${baths} Bathrooms\n- ${sqft} sq ft of living space\n- ${capitalize(highlightsText)}\n- Offered at ${price}\n\n${t.closer}\n\nReply to this email or give me a call to set up a showing before it's gone.\n\nBest,\nYour Agent`;
+  const emailBody = `Hi there,
 
-  const flyerCopy = `${t.flyerHeadline}\n\n${address}\n\n${beds} BEDS  |  ${baths} BATHS  |  ${sqft} SQFT\n${price}\n\n${capitalize(highlightsText)}.\n\n${t.closer}\n\nOPEN HOUSE THIS WEEKEND\nContact us today to reserve your tour time.`;
+I wanted to personally reach out about a new listing that just hit the market at ${address}.
+
+${t.opener}
+
+Quick highlights:
+- ${beds} Bedrooms / ${baths} Bathrooms
+- ${sqft} sq ft
+- Key features: ${highlightsText}
+- Asking: ${price}
+
+${t.closer}
+
+If you'd like more information or to schedule a private showing, reply to this email or call/text us. We look forward to helping you explore this opportunity.
+
+Best regards,
+Your Real Estate Team
+`;
+
+  const flyerCopy = `${t.flyerHeadline}
+
+${address}
+
+${beds} BEDS  |  ${baths} BATHS  |  ${sqft} SQFT
+${price}
+
+${capitalize(highlightsText)}.
+
+${t.closer}
+
+OPEN HOUSE THIS WEEKEND
+Contact: (555) 123-4567 • info@yourealtor.com
+`;
 
   return { mlsDescription, socialPost, emailSubject: t.emailSubject, emailBody, flyerCopy };
 }
 
 function mockGenerateAssets(data: PropertyFormData): Promise<GeneratedAssets> {
   return new Promise((resolve) => {
-    setTimeout(() => resolve(generateMockAssets(data)), 1800);
+    setTimeout(() => resolve(generateMockAssets(data)), 1200);
   });
 }
 
@@ -452,7 +486,7 @@ function PropertyForm({
       <button
         type="submit"
         disabled={isGenerating || !formData.address.trim()}
-        className="flex w-full items-center justify-center gap-2 rounded-lg bg-neutral-900 px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-neutral-800 disabled:cursor-not-allowed disabled:bg-neutral-300"
+        className="flex w-full items-center justify-center gap-2 rounded-lg bg-neutral-900 px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-neutral-800 disabled:cursor-not-allowed disabled:opacity-50"
       >
         {isGenerating ? (
           <>
@@ -482,7 +516,7 @@ function EmptyState() {
       </div>
       <h3 className="text-lg font-medium text-neutral-900">Your marketing package will appear here</h3>
       <p className="mt-2 max-w-sm text-sm text-neutral-500">
-        Fill out the property details on the left and click &ldquo;Generate Assets&rdquo; to create an MLS
+        Fill out the property details on the left and click “Generate Assets” to create an MLS
         description, social post, email pitch, and flyer copy.
       </p>
     </div>
